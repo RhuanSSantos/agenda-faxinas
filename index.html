@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Agenda de Faxinas</title>
+<meta name="description" content="Agenda simples para organizar faxinas por dia e horário.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Agenda de Faxinas</div>
+  <div class="top-actions">
+    <button id="btnImport" class="icon-btn" title="Restaurar backup">⬆️</button>
+    <button id="btnBackup" class="icon-btn" title="Fazer backup">⬇️</button>
+    <input id="importFile" type="file" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== AGENDA ===================== -->
+  <section id="view-agenda" class="view active">
+
+    <div class="month-nav">
+      <button id="prevMonth" class="nav-arrow">‹</button>
+      <span id="monthLabel"></span>
+      <button id="nextMonth" class="nav-arrow">›</button>
+    </div>
+
+    <div id="summary" class="summary"></div>
+
+    <div class="weekdays">
+      <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+    </div>
+    <div class="calendar" id="calendar"></div>
+
+    <div class="day-panel">
+      <h2 id="dayTitle">—</h2>
+      <div id="dayList" class="day-list"></div>
+    </div>
+  </section>
+
+  <!-- ===================== CLIENTES ===================== -->
+  <section id="view-clientes" class="view">
+    <h2 class="section-title">Meus clientes</h2>
+    <div id="clientList" class="client-list"></div>
+  </section>
+</main>
+
+<button id="fab" class="fab" title="Adicionar">+</button>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-view="agenda"><span class="ic">📅</span>Agenda</button>
+  <button class="nav-btn" data-view="clientes"><span class="ic">👥</span>Clientes</button>
+</nav>
+
+<!-- ===================== MODAL AGENDAMENTO ===================== -->
+<div id="modal" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span id="modalTitle">Nova faxina</span>
+      <button class="close" data-close="modal">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="apptId">
+      <label>Data<input type="date" id="fData"></label>
+      <label>Horário<input type="time" id="fHora"></label>
+      <label>Cliente
+        <input type="text" id="fCliente" list="clientNames" placeholder="Nome do cliente" autocomplete="off">
+        <datalist id="clientNames"></datalist>
+      </label>
+      <label>Endereço<input type="text" id="fEndereco" placeholder="Rua, número, bairro"></label>
+      <label>Valor (R$)<input type="number" id="fValor" inputmode="decimal" placeholder="0,00" step="0.01"></label>
+      <label>Status
+        <select id="fStatus">
+          <option value="Agendado">Agendado</option>
+          <option value="Concluído">Concluído</option>
+          <option value="Pago">Pago</option>
+        </select>
+      </label>
+      <label>Observações<textarea id="fObs" rows="2" placeholder="Opcional"></textarea></label>
+    </div>
+    <div class="sheet-foot">
+      <button id="btnDeleteAppt" class="btn-danger hidden">Excluir</button>
+      <button id="btnSaveAppt" class="btn-primary">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL CLIENTE ===================== -->
+<div id="modalClient" class="modal hidden">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span id="modalClientTitle">Novo cliente</span>
+      <button class="close" data-close="modalClient">✕</button>
+    </div>
+    <div class="sheet-body">
+      <input type="hidden" id="clientId">
+      <label>Nome<input type="text" id="cNome" placeholder="Nome do cliente"></label>
+      <label>Endereço<input type="text" id="cEndereco" placeholder="Rua, número, bairro"></label>
+      <label>Telefone<input type="tel" id="cTelefone" placeholder="(19) 99999-0000"></label>
+      <label>Valor padrão (R$)<input type="number" id="cValor" inputmode="decimal" step="0.01" placeholder="0,00"></label>
+      <label>Observações<textarea id="cObs" rows="2" placeholder="Ex: tem cachorro, chave na portaria"></textarea></label>
+    </div>
+    <div class="sheet-foot">
+      <button id="btnDeleteClient" class="btn-danger hidden">Excluir</button>
+      <button id="btnSaveClient" class="btn-primary">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

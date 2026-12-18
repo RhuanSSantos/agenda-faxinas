@@ -1,0 +1,297 @@
+"use strict";
+
+/* =========================================================
+   Agenda de Faxinas — app local (dados no próprio aparelho)
+   ========================================================= */
+
+const KEY_APPT = "af_appointments";
+const KEY_CLI  = "af_clients";
+
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+
+let appointments = load(KEY_APPT);
+let clients      = load(KEY_CLI);
+
+let viewDate   = new Date();           // mês exibido
+let selectedKey = toKey(new Date());   // dia selecionado (YYYY-MM-DD)
+
+/* ---------------- Persistência ---------------- */
+function load(k){ try{ return JSON.parse(localStorage.getItem(k)) || []; }catch(e){ return []; } }
+function save(){ localStorage.setItem(KEY_APPT, JSON.stringify(appointments)); localStorage.setItem(KEY_CLI, JSON.stringify(clients)); }
+function uid(){ return (Date.now().toString(36) + Math.random().toString(36).slice(2,7)); }
+
+/* ---------------- Datas ---------------- */
+function toKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function keyToDate(k){ const [y,m,dd]=k.split("-").map(Number); return new Date(y,m-1,dd); }
+function money(v){ const n=Number(v)||0; return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
+function el(id){ return document.getElementById(id); }
+
+/* ---------------- Toast ---------------- */
+let toastT;
+function toast(msg){ const t=el("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2000); }
+
+/* =========================================================
+   CALENDÁRIO
+   ========================================================= */
+function renderCalendar(){
+  const y=viewDate.getFullYear(), m=viewDate.getMonth();
+  el("monthLabel").textContent = MESES[m] + " " + y;
+
+  const first = new Date(y,m,1).getDay();
+  const days  = new Date(y,m+1,0).getDate();
+  const todayKey = toKey(new Date());
+
+  const cal = el("calendar"); cal.innerHTML="";
+  for(let i=0;i<first;i++){ const c=document.createElement("div"); c.className="cell empty"; cal.appendChild(c); }
+
+  for(let d=1; d<=days; d++){
+    const key = y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    const c=document.createElement("div");
+    c.className="cell";
+    if(key===todayKey) c.classList.add("today");
+    if(key===selectedKey) c.classList.add("selected");
+    c.innerHTML = "<span>"+d+"</span>";
+    const n = appointments.filter(a=>a.date===key).length;
+    if(n>0){ const dot=document.createElement("div"); dot.className="dot"; c.appendChild(dot);
+             if(n>1){ const cnt=document.createElement("div"); cnt.className="cnt"; cnt.textContent=n; c.appendChild(cnt);} }
+    c.onclick=()=>{ selectedKey=key; renderCalendar(); renderDay(); };
+    cal.appendChild(c);
+  }
+  renderSummary();
+}
+
+function renderSummary(){
+  const y=viewDate.getFullYear(), m=viewDate.getMonth();
+  const prefix = y+"-"+String(m+1).padStart(2,"0");
+  const doMes = appointments.filter(a=>a.date.startsWith(prefix));
+  const agendado = doMes.reduce((s,a)=>s+(Number(a.value)||0),0);
+  const recebido = doMes.filter(a=>a.status==="Pago").reduce((s,a)=>s+(Number(a.value)||0),0);
+  el("summary").innerHTML =
+    '<div class="box"><small>No mês</small><b>'+doMes.length+' faxinas</b></div>'+
+    '<div class="box"><small>Previsto</small><b>'+money(agendado)+'</b></div>'+
+    '<div class="box"><small>Recebido</small><b>'+money(recebido)+'</b></div>';
+}
+
+function renderDay(){
+  const d = keyToDate(selectedKey);
+  const diaSemana = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"][d.getDay()];
+  el("dayTitle").textContent = diaSemana+", "+d.getDate()+" de "+MESES[d.getMonth()];
+
+  const list = appointments.filter(a=>a.date===selectedKey).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+  const box = el("dayList");
+  if(list.length===0){ box.innerHTML='<div class="empty-msg">Nenhuma faxina neste dia.<br>Toque no botão + para agendar.</div>'; return; }
+
+  box.innerHTML="";
+  list.forEach(a=>{
+    const card=document.createElement("div");
+    card.className="appt "+a.status;
+    card.innerHTML =
+      '<div class="row1"><span class="hora">'+(a.time||"--:--")+'</span><span class="valor">'+money(a.value)+'</span></div>'+
+      '<div class="nome">'+esc(a.client||"(sem nome)")+'</div>'+
+      (a.address?'<a class="end" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a.address)+'" target="_blank" rel="noopener">📍 '+esc(a.address)+'</a>':'')+
+      (a.notes?'<div class="obs">'+esc(a.notes)+'</div>':'')+
+      '<div class="chips">'+
+        '<span class="chip status '+a.status+'" data-act="status">'+a.status+'</span>'+
+        '<span class="chip" data-act="cal">🔔 Calendário</span>'+
+        '<span class="chip" data-act="edit">✏️ Editar</span>'+
+      '</div>';
+    card.querySelector('[data-act="status"]').onclick=()=>cycleStatus(a.id);
+    card.querySelector('[data-act="cal"]').onclick=()=>exportICS(a);
+    card.querySelector('[data-act="edit"]').onclick=()=>openAppt(a.id);
+    box.appendChild(card);
+  });
+}
+
+function esc(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+
+function cycleStatus(id){
+  const a=appointments.find(x=>x.id===id); if(!a) return;
+  a.status = a.status==="Agendado" ? "Concluído" : a.status==="Concluído" ? "Pago" : "Agendado";
+  save(); renderDay(); renderCalendar();
+}
+
+/* =========================================================
+   MODAL AGENDAMENTO
+   ========================================================= */
+function openAppt(id){
+  const isEdit = !!id;
+  el("modalTitle").textContent = isEdit ? "Editar faxina" : "Nova faxina";
+  el("btnDeleteAppt").classList.toggle("hidden", !isEdit);
+  refreshClientDatalist();
+
+  if(isEdit){
+    const a=appointments.find(x=>x.id===id);
+    el("apptId").value=a.id; el("fData").value=a.date; el("fHora").value=a.time||"";
+    el("fCliente").value=a.client||""; el("fEndereco").value=a.address||"";
+    el("fValor").value=a.value!=null?a.value:""; el("fStatus").value=a.status||"Agendado";
+    el("fObs").value=a.notes||"";
+  }else{
+    el("apptId").value=""; el("fData").value=selectedKey; el("fHora").value="08:00";
+    el("fCliente").value=""; el("fEndereco").value=""; el("fValor").value=""; el("fStatus").value="Agendado"; el("fObs").value="";
+  }
+  openModal("modal");
+}
+
+el("fCliente").addEventListener("change", ()=>{
+  const c = clients.find(x=>x.name.toLowerCase()===el("fCliente").value.trim().toLowerCase());
+  if(c){ if(!el("fEndereco").value) el("fEndereco").value=c.address||""; if(!el("fValor").value && c.value!=null) el("fValor").value=c.value; }
+});
+
+el("btnSaveAppt").onclick=()=>{
+  const cliente = el("fCliente").value.trim();
+  const data = el("fData").value;
+  if(!cliente){ toast("Coloque o nome do cliente."); return; }
+  if(!data){ toast("Escolha a data."); return; }
+  const id = el("apptId").value;
+  const obj = {
+    date:data, time:el("fHora").value, client:cliente,
+    address:el("fEndereco").value.trim(), value:parseFloat(el("fValor").value)||0,
+    status:el("fStatus").value, notes:el("fObs").value.trim()
+  };
+  if(id){ Object.assign(appointments.find(x=>x.id===id), obj); }
+  else{ obj.id=uid(); appointments.push(obj); }
+
+  // cadastra cliente novo automaticamente
+  if(!clients.find(c=>c.name.toLowerCase()===cliente.toLowerCase())){
+    clients.push({id:uid(), name:cliente, address:obj.address, phone:"", value:obj.value, notes:""});
+  }
+  save(); selectedKey=data; viewDate=keyToDate(data);
+  closeModal("modal"); renderCalendar(); renderDay(); toast("Faxina salva!");
+};
+
+el("btnDeleteAppt").onclick=()=>{
+  const id=el("apptId").value; if(!id) return;
+  if(!confirm("Excluir esta faxina?")) return;
+  appointments = appointments.filter(x=>x.id!==id);
+  save(); closeModal("modal"); renderCalendar(); renderDay(); toast("Faxina excluída.");
+};
+
+/* =========================================================
+   CLIENTES
+   ========================================================= */
+function renderClients(){
+  const box=el("clientList");
+  if(clients.length===0){ box.innerHTML='<div class="empty-msg">Nenhum cliente cadastrado ainda.<br>Toque no + para adicionar.</div>'; return; }
+  box.innerHTML="";
+  clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{
+    const div=document.createElement("div"); div.className="client";
+    div.innerHTML='<div class="nome">'+esc(c.name)+'</div>'+
+      '<div class="info">'+(c.address?'📍 '+esc(c.address):'')+(c.phone?' · 📞 '+esc(c.phone):'')+(c.value?' · '+money(c.value):'')+'</div>';
+    div.onclick=()=>openClient(c.id);
+    box.appendChild(div);
+  });
+}
+function refreshClientDatalist(){
+  el("clientNames").innerHTML = clients.map(c=>'<option value="'+esc(c.name)+'">').join("");
+}
+function openClient(id){
+  const isEdit=!!id;
+  el("modalClientTitle").textContent=isEdit?"Editar cliente":"Novo cliente";
+  el("btnDeleteClient").classList.toggle("hidden", !isEdit);
+  if(isEdit){ const c=clients.find(x=>x.id===id);
+    el("clientId").value=c.id; el("cNome").value=c.name; el("cEndereco").value=c.address||"";
+    el("cTelefone").value=c.phone||""; el("cValor").value=c.value!=null?c.value:""; el("cObs").value=c.notes||"";
+  }else{ el("clientId").value=""; el("cNome").value=""; el("cEndereco").value=""; el("cTelefone").value=""; el("cValor").value=""; el("cObs").value=""; }
+  openModal("modalClient");
+}
+el("btnSaveClient").onclick=()=>{
+  const nome=el("cNome").value.trim(); if(!nome){ toast("Coloque o nome."); return; }
+  const id=el("clientId").value;
+  const obj={ name:nome, address:el("cEndereco").value.trim(), phone:el("cTelefone").value.trim(), value:parseFloat(el("cValor").value)||0, notes:el("cObs").value.trim() };
+  if(id){ Object.assign(clients.find(x=>x.id===id), obj); } else { obj.id=uid(); clients.push(obj); }
+  save(); closeModal("modalClient"); renderClients(); toast("Cliente salvo!");
+};
+el("btnDeleteClient").onclick=()=>{
+  const id=el("clientId").value; if(!id) return;
+  if(!confirm("Excluir este cliente? (as faxinas já agendadas continuam)")) return;
+  clients=clients.filter(x=>x.id!==id); save(); closeModal("modalClient"); renderClients(); toast("Cliente excluído.");
+};
+
+/* =========================================================
+   BACKUP (exportar) e RESTAURAR (importar)
+   ========================================================= */
+el("btnBackup").onclick=()=>{
+  const data={ app:"Agenda de Faxinas", version:1, exportedAt:new Date().toISOString(), appointments, clients };
+  const blob=new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download="backup-agenda-"+toKey(new Date())+".json";
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  toast("Backup gerado. Guarde o arquivo!");
+};
+el("btnImport").onclick=()=> el("importFile").click();
+el("importFile").addEventListener("change", (e)=>{
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      if(!data || !Array.isArray(data.appointments) || !Array.isArray(data.clients)) throw new Error("formato");
+      if(!confirm("Isto vai SUBSTITUIR os dados atuais pelos do backup. Continuar?")) { el("importFile").value=""; return; }
+      appointments=data.appointments; clients=data.clients; save();
+      renderCalendar(); renderDay(); renderClients(); toast("Backup restaurado!");
+    }catch(err){ toast("Arquivo inválido."); }
+    el("importFile").value="";
+  };
+  reader.readAsText(file);
+});
+
+/* =========================================================
+   EXPORTAR PARA O CALENDÁRIO (.ics) — dá o alarme no iPhone
+   ========================================================= */
+function exportICS(a){
+  const [y,m,d]=a.date.split("-");
+  const [hh,mm]=(a.time||"08:00").split(":");
+  const start=new Date(y,m-1,d,hh,mm,0);
+  const end=new Date(start.getTime()+3*60*60*1000);
+  const fmt=(dt)=>dt.getFullYear()+String(dt.getMonth()+1).padStart(2,"0")+String(dt.getDate()).padStart(2,"0")+"T"+String(dt.getHours()).padStart(2,"0")+String(dt.getMinutes()).padStart(2,"0")+"00";
+  const ics=[
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Agenda de Faxinas//PT-BR//EN",
+    "BEGIN:VEVENT","UID:"+(a.id||uid())+"@agenda",
+    "DTSTART:"+fmt(start),"DTEND:"+fmt(end),
+    "SUMMARY:Faxina - "+(a.client||""),
+    "LOCATION:"+(a.address||""),
+    "DESCRIPTION:"+(a.notes||""),
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Faxina","TRIGGER:-PT1H","END:VALARM",
+    "END:VEVENT","END:VCALENDAR"
+  ].join("\r\n");
+  const blob=new Blob([ics],{type:"text/calendar"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url; link.download="faxina-"+(a.client||"cliente").replace(/[^a-zA-Z0-9]/g,"_")+".ics";
+  document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("Abra o arquivo para adicionar ao Calendário.");
+}
+
+/* =========================================================
+   NAVEGAÇÃO / MODAIS
+   ========================================================= */
+function openModal(id){ el(id).classList.remove("hidden"); }
+function closeModal(id){ el(id).classList.add("hidden"); }
+document.querySelectorAll("[data-close]").forEach(b=> b.onclick=()=>closeModal(b.dataset.close));
+document.querySelectorAll(".modal").forEach(m=> m.addEventListener("click",(e)=>{ if(e.target===m) closeModal(m.id); }));
+
+el("prevMonth").onclick=()=>{ viewDate.setMonth(viewDate.getMonth()-1); renderCalendar(); };
+el("nextMonth").onclick=()=>{ viewDate.setMonth(viewDate.getMonth()+1); renderCalendar(); };
+
+let currentView="agenda";
+document.querySelectorAll(".nav-btn").forEach(btn=>{
+  btn.onclick=()=>{
+    currentView=btn.dataset.view;
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active", b===btn));
+    el("view-agenda").classList.toggle("active", currentView==="agenda");
+    el("view-clientes").classList.toggle("active", currentView==="clientes");
+    if(currentView==="clientes") renderClients();
+  };
+});
+
+el("fab").onclick=()=>{ if(currentView==="agenda") openAppt(null); else openClient(null); };
+
+/* ---------------- Início ---------------- */
+renderCalendar();
+renderDay();
+
+/* ---------------- Service Worker (offline) ---------------- */
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=> navigator.serviceWorker.register("service-worker.js").catch(()=>{}));
+}
