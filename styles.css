@@ -177,3 +177,10 @@ a.end:active{opacity:.55}
 .fx-line{background:#ecfdf5; border:1px solid #bbf7d0; border-radius:12px; padding:9px 12px; font-size:.8rem; color:#065f46; text-align:center; line-height:1.5}
 .fx-line b{color:#065f46}
 .fx-muted{color:var(--suave); font-size:.78rem; text-align:center; padding:6px}
+
+
+/* ---- v1.4: limpar dia ---- */
+.day-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px}
+.day-head #dayTitle{margin-bottom:0}
+.btn-clear-day{border:1px solid var(--vermelho); color:var(--vermelho); background:#fff; border-radius:999px; padding:6px 12px; font-size:.75rem; font-weight:700; cursor:pointer; white-space:nowrap}
+.btn-clear-day:active{background:#fee2e2}

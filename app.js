@@ -100,6 +100,8 @@ function renderDay(){
 
   const list = appointments.filter(a=>a.date===selectedKey).sort((a,b)=>(a.time||"").localeCompare(b.time||""));
   const box = el("dayList");
+  el("btnClearDay").classList.toggle("hidden", list.length===0);
+  el("btnClearDay").onclick=()=>clearDay(selectedKey);
   if(list.length===0){ box.innerHTML='<div class="empty-msg">Nenhuma faxina neste dia.<br>Toque no botão + para agendar.</div>'; return; }
 
   box.innerHTML="";
@@ -140,6 +142,14 @@ function quickDelete(id){
   if(!confirm("Excluir a faxina de "+(a.client||"")+"?")) return;
   appointments = appointments.filter(x=>x.id!==id);
   save(); renderDay(); renderCalendar(); toast("Faxina excluída.");
+}
+
+function clearDay(key){
+  const n = appointments.filter(a=>a.date===key).length;
+  if(n===0) return;
+  if(!confirm("Excluir TODAS as "+n+" faxinas deste dia?\n\nDica: se quiser guardar o histórico, faça um backup (seta para baixo) antes.")) return;
+  appointments = appointments.filter(a=>a.date!==key);
+  save(); renderDay(); renderCalendar(); toast(n+" faxinas excluídas.");
 }
 
 function repeatAppt(id){
