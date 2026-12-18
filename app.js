@@ -116,12 +116,16 @@ function renderDay(){
       '<div class="chips">'+
         '<span class="chip status '+a.status+'" data-act="status">'+a.status+'</span>'+
         '<span class="chip" data-act="repeat">🔁 Repetir</span>'+
+        '<span class="chip wa" data-act="wa1">📲 Confirmar</span>'+
+        '<span class="chip wa" data-act="wa2">📲 Agradecer</span>'+
         '<span class="chip" data-act="cal">🔔 Calendário</span>'+
         '<span class="chip" data-act="edit">✏️ Editar</span>'+
         '<span class="chip chip-del" data-act="del">🗑 Excluir</span>'+
       '</div>';
     card.querySelector('[data-act="status"]').onclick=()=>cycleStatus(a.id);
     card.querySelector('[data-act="repeat"]').onclick=()=>repeatAppt(a.id);
+    card.querySelector('[data-act="wa1"]').onclick=()=>openWhats(a, msgConfirm(a));
+    card.querySelector('[data-act="wa2"]').onclick=()=>openWhats(a, MSG_THANKS);
     card.querySelector('[data-act="cal"]').onclick=()=>exportICS(a);
     card.querySelector('[data-act="edit"]').onclick=()=>openAppt(a.id);
     card.querySelector('[data-act="del"]').onclick=()=>quickDelete(a.id);
@@ -317,6 +321,29 @@ el("importFile").addEventListener("change", (e)=>{
 /* =========================================================
    EXPORTAR PARA O CALENDÁRIO (.ics) — dá o alarme no iPhone
    ========================================================= */
+function waDigits(phone){
+  let d=(phone||"").replace(/\D/g,"");
+  if(!d) return null;
+  if(d.length===10) d="1"+d;   // EUA sem o codigo do pais (1)
+  return d;
+}
+
+function openWhats(appt, message){
+  const c = clients.find(x=>x.name.toLowerCase()===(appt.client||"").toLowerCase());
+  const digits = waDigits(c && c.phone);
+  if(!digits){ toast("Cadastre o telefone do cliente na aba Clientes (com código do país)."); return; }
+  const url = "https://wa.me/"+digits+"?text="+encodeURIComponent(message);
+  const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function msgConfirm(appt){
+  const wd = keyToDate(appt.date).toLocaleDateString("en-US",{weekday:"long"});
+  return "Hi! I hope you're doing well. I'm just confirming our cleaning scheduled for "+wd+". Is everything okay for that day? Thank you!";
+}
+
+const MSG_THANKS = "Hi! I hope you're doing well. Thank you so much for your payment!";
+
 function exportICS(a){
   const [y,m,d]=a.date.split("-");
   const [hh,mm]=(a.time||"08:00").split(":");

@@ -184,3 +184,8 @@ a.end:active{opacity:.55}
 .day-head #dayTitle{margin-bottom:0}
 .btn-clear-day{border:1px solid var(--vermelho); color:var(--vermelho); background:#fff; border-radius:999px; padding:6px 12px; font-size:.75rem; font-weight:700; cursor:pointer; white-space:nowrap}
 .btn-clear-day:active{background:#fee2e2}
+
+
+/* ---- v1.5: botoes de WhatsApp ---- */
+.chip.wa{color:#128C7E; border-color:#86efac; font-weight:600}
+.chip.wa:active{background:#dcfce7}
