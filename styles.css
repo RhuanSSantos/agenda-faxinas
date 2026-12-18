@@ -44,8 +44,9 @@ body{
 
 /* ---------- Summary ---------- */
 .summary{
-  display:flex; gap:10px; margin-bottom:14px;
+  display:flex; flex-direction:column; gap:10px; margin-bottom:14px;
 }
+.summary .boxes{display:flex; gap:10px}
 .summary .box{
   flex:1; background:var(--card); border:1px solid var(--borda);
   border-radius:14px; padding:10px 12px; text-align:center;
@@ -170,3 +171,9 @@ a.end:active{opacity:.55}
   font-weight:700; padding:14px 16px; border-radius:14px; cursor:pointer;
 }
 .btn-ghost:active{background:var(--azul-claro)}
+
+
+/* ---- v1.3: conversao em reais ---- */
+.fx-line{background:#ecfdf5; border:1px solid #bbf7d0; border-radius:12px; padding:9px 12px; font-size:.8rem; color:#065f46; text-align:center; line-height:1.5}
+.fx-line b{color:#065f46}
+.fx-muted{color:var(--suave); font-size:.78rem; text-align:center; padding:6px}

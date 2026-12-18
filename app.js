@@ -12,6 +12,17 @@ const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","ag
 let appointments = load(KEY_APPT);
 let clients      = load(KEY_CLI);
 
+const KEY_FX = "af_fx";
+let fxRate = (function(){ try{ return JSON.parse(localStorage.getItem(KEY_FX)); }catch(e){ return null; } })();
+async function fetchFx(){
+  try{
+    const r = await fetch("https://economia.awesomeapi.com.br/last/USD-BRL", {cache:"no-store"});
+    const j = await r.json();
+    const bid = parseFloat(j.USDBRL.bid);
+    if(bid>0){ fxRate={rate:bid, date:toKey(new Date())}; localStorage.setItem(KEY_FX, JSON.stringify(fxRate)); renderSummary(); }
+  }catch(e){ /* sem internet: usa a ultima cotacao salva */ }
+}
+
 let viewDate   = new Date();           // mês exibido
 let selectedKey = toKey(new Date());   // dia selecionado (YYYY-MM-DD)
 
@@ -23,7 +34,8 @@ function uid(){ return (Date.now().toString(36) + Math.random().toString(36).sli
 /* ---------------- Datas ---------------- */
 function toKey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function keyToDate(k){ const [y,m,dd]=k.split("-").map(Number); return new Date(y,m-1,dd); }
-function money(v){ const n=Number(v)||0; return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
+function money(v){ const n=Number(v)||0; return n.toLocaleString("en-US",{style:"currency",currency:"USD"}); }
+function moneyBRL(v){ const n=Number(v)||0; return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
 function el(id){ return document.getElementById(id); }
 
 /* ---------------- Toast ---------------- */
@@ -66,10 +78,19 @@ function renderSummary(){
   const doMes = appointments.filter(a=>a.date.startsWith(prefix));
   const agendado = doMes.reduce((s,a)=>s+(Number(a.value)||0),0);
   const recebido = doMes.filter(a=>a.status==="Pago").reduce((s,a)=>s+(Number(a.value)||0),0);
+  let fx;
+  if(fxRate && fxRate.rate){
+    const d = fxRate.date ? (fxRate.date.slice(8,10)+"/"+fxRate.date.slice(5,7)) : "";
+    fx = '<div class="fx-line">Cotação'+(d?(" de "+d):"")+': <b>'+moneyBRL(fxRate.rate)+'</b>/US$ · Recebido ≈ <b>'+moneyBRL(recebido*fxRate.rate)+'</b> · Previsto ≈ '+moneyBRL(agendado*fxRate.rate)+'</div>';
+  } else {
+    fx = '<div class="fx-muted">Conecte à internet uma vez para ver o total em reais.</div>';
+  }
   el("summary").innerHTML =
-    '<div class="box"><small>No mês</small><b>'+doMes.length+' faxinas</b></div>'+
-    '<div class="box"><small>Previsto</small><b>'+money(agendado)+'</b></div>'+
-    '<div class="box"><small>Recebido</small><b>'+money(recebido)+'</b></div>';
+    '<div class="boxes">'+
+      '<div class="box"><small>No mês</small><b>'+doMes.length+' faxinas</b></div>'+
+      '<div class="box"><small>Previsto</small><b>'+money(agendado)+'</b></div>'+
+      '<div class="box"><small>Recebido</small><b>'+money(recebido)+'</b></div>'+
+    '</div>'+ fx;
 }
 
 function renderDay(){
@@ -149,7 +170,7 @@ function openAppt(id){
   const isEdit = !!id;
   el("modalTitle").textContent = isEdit ? "Editar faxina" : "Nova faxina";
   el("btnDeleteAppt").classList.toggle("hidden", !isEdit);
-  refreshClientDatalist();
+  refreshClientDatalist(); refreshClientPicker();
 
   if(isEdit){
     const a=appointments.find(x=>x.id===id);
@@ -167,6 +188,10 @@ function openAppt(id){
 el("fCliente").addEventListener("change", ()=>{
   const c = clients.find(x=>x.name.toLowerCase()===el("fCliente").value.trim().toLowerCase());
   if(c){ if(!el("fEndereco").value) el("fEndereco").value=c.address||""; if(!el("fValor").value && c.value!=null) el("fValor").value=c.value; }
+});
+el("fClientePick").addEventListener("change", ()=>{
+  const c = clients.find(x=>x.id===el("fClientePick").value);
+  if(c){ el("fCliente").value=c.name; el("fEndereco").value=c.address||""; if(c.value!=null && c.value!=="") el("fValor").value=c.value; }
 });
 
 el("btnSaveAppt").onclick=()=>{
@@ -215,6 +240,12 @@ function renderClients(){
 }
 function refreshClientDatalist(){
   el("clientNames").innerHTML = clients.map(c=>'<option value="'+esc(c.name)+'">').join("");
+}
+function refreshClientPicker(){
+  const sel=el("fClientePick");
+  sel.innerHTML = '<option value="">— escolher cliente salvo —</option>' +
+    clients.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
+  sel.value="";
 }
 function openClient(id){
   const isEdit=!!id;
@@ -327,6 +358,7 @@ el("fab").onclick=()=>{ if(currentView==="agenda") openAppt(null); else openClie
 /* ---------------- Início ---------------- */
 renderCalendar();
 renderDay();
+fetchFx();
 
 /* ---------------- Service Worker (offline) ---------------- */
 if("serviceWorker" in navigator){

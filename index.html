@@ -73,12 +73,15 @@
       <input type="hidden" id="apptId">
       <label>Data<input type="date" id="fData"></label>
       <label>Horário<input type="time" id="fHora"></label>
+      <label>Cliente salvo (atalho)
+        <select id="fClientePick"><option value="">— escolher cliente salvo —</option></select>
+      </label>
       <label>Cliente
         <input type="text" id="fCliente" list="clientNames" placeholder="Nome do cliente" autocomplete="off">
         <datalist id="clientNames"></datalist>
       </label>
       <label>Endereço<input type="text" id="fEndereco" placeholder="Rua, número, bairro"></label>
-      <label>Valor (R$)<input type="number" id="fValor" inputmode="decimal" placeholder="0,00" step="0.01"></label>
+      <label>Valor (US$)<input type="number" id="fValor" inputmode="decimal" placeholder="0,00" step="0.01"></label>
       <label>Status
         <select id="fStatus">
           <option value="Agendado">Agendado</option>
@@ -107,7 +110,7 @@
       <label>Nome<input type="text" id="cNome" placeholder="Nome do cliente"></label>
       <label>Endereço<input type="text" id="cEndereco" placeholder="Rua, número, bairro"></label>
       <label>Telefone<input type="tel" id="cTelefone" placeholder="(19) 99999-0000"></label>
-      <label>Valor padrão (R$)<input type="number" id="cValor" inputmode="decimal" step="0.01" placeholder="0,00"></label>
+      <label>Valor padrão (US$)<input type="number" id="cValor" inputmode="decimal" step="0.01" placeholder="0,00"></label>
       <label>Observações<textarea id="cObs" rows="2" placeholder="Ex: tem cachorro, chave na portaria"></textarea></label>
     </div>
     <div class="sheet-foot">

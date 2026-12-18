@@ -1,5 +1,5 @@
 /* Agenda de Faxinas — cache offline */
-const CACHE = "agenda-faxinas-v3";
+const CACHE = "agenda-faxinas-v4";
 const ASSETS = [
   "./","./index.html","./styles.css","./app.js","./manifest.webmanifest",
   "./icons/icon-192.png","./icons/icon-512.png","./icons/apple-touch-icon-180.png"
@@ -12,6 +12,8 @@ self.addEventListener("activate", (e)=>{
 });
 self.addEventListener("fetch", (e)=>{
   if(e.request.method!=="GET") return;
+  const url=new URL(e.request.url);
+  if(url.origin!==self.location.origin) return; // cotacao e APIs externas vao direto pra rede
   e.respondWith(
     caches.match(e.request).then(hit=> hit || fetch(e.request).then(res=>{
       const copy=res.clone();
