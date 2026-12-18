@@ -125,9 +125,9 @@ function renderDay(){
       '</div>';
     card.querySelector('[data-act="status"]').onclick=()=>cycleStatus(a.id);
     card.querySelector('[data-act="repeat"]').onclick=()=>repeatAppt(a.id);
-    card.querySelector('[data-act="wa1"]').onclick=()=>openWhats(a, msgConfirm(a));
-    card.querySelector('[data-act="wa2"]').onclick=()=>openWhats(a, MSG_THANKS);
-    card.querySelector('[data-act="wa3"]').onclick=()=>openWhats(a, MSG_REMINDER);
+    card.querySelector('[data-act="wa1"]').onclick=()=>openMessage(a, msgConfirm(a));
+    card.querySelector('[data-act="wa2"]').onclick=()=>openMessage(a, MSG_THANKS);
+    card.querySelector('[data-act="wa3"]').onclick=()=>openMessage(a, MSG_REMINDER);
     card.querySelector('[data-act="cal"]').onclick=()=>exportICS(a);
     card.querySelector('[data-act="edit"]').onclick=()=>openAppt(a.id);
     card.querySelector('[data-act="del"]').onclick=()=>quickDelete(a.id);
@@ -330,12 +330,12 @@ function waDigits(phone){
   return d;
 }
 
-function openWhats(appt, message){
+function openMessage(appt, message){
   const c = clients.find(x=>x.name.toLowerCase()===(appt.client||"").toLowerCase());
   const digits = waDigits(c && c.phone);
   if(!digits){ toast("Cadastre o telefone do cliente na aba Clientes (com código do país)."); return; }
-  const url = "https://wa.me/"+digits+"?text="+encodeURIComponent(message);
-  const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener";
+  const url = "sms:+"+digits+"&body="+encodeURIComponent(message);
+  const a=document.createElement("a"); a.href=url;
   document.body.appendChild(a); a.click(); a.remove();
 }
 
