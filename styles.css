@@ -154,3 +154,19 @@ a.end:active{opacity:.55}
   opacity:0; pointer-events:none; transition:.25s; z-index:70; white-space:nowrap; max-width:90vw;
 }
 .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+
+/* ---- v1.2: excluir rapido, novo cliente, agendar ---- */
+.chip.chip-del{color:var(--vermelho); border-color:#fecaca}
+.chip.chip-del:active{background:#fee2e2}
+.btn-add-wide{
+  width:100%; margin-bottom:14px; border:1px dashed var(--azul);
+  background:var(--azul-claro); color:var(--azul-esc); font-weight:700;
+  padding:13px; border-radius:14px; cursor:pointer; font-size:.95rem;
+}
+.btn-add-wide:active{opacity:.75}
+.btn-ghost{
+  border:1px solid var(--azul); color:var(--azul); background:#fff;
+  font-weight:700; padding:14px 16px; border-radius:14px; cursor:pointer;
+}
+.btn-ghost:active{background:var(--azul-claro)}

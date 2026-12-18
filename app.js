@@ -92,12 +92,16 @@ function renderDay(){
       (a.notes?'<div class="obs">'+esc(a.notes)+'</div>':'')+
       '<div class="chips">'+
         '<span class="chip status '+a.status+'" data-act="status">'+a.status+'</span>'+
+        '<span class="chip" data-act="repeat">🔁 Repetir</span>'+
         '<span class="chip" data-act="cal">🔔 Calendário</span>'+
         '<span class="chip" data-act="edit">✏️ Editar</span>'+
+        '<span class="chip chip-del" data-act="del">🗑 Excluir</span>'+
       '</div>';
     card.querySelector('[data-act="status"]').onclick=()=>cycleStatus(a.id);
+    card.querySelector('[data-act="repeat"]').onclick=()=>repeatAppt(a.id);
     card.querySelector('[data-act="cal"]').onclick=()=>exportICS(a);
     card.querySelector('[data-act="edit"]').onclick=()=>openAppt(a.id);
+    card.querySelector('[data-act="del"]').onclick=()=>quickDelete(a.id);
     box.appendChild(card);
   });
 }
@@ -108,6 +112,34 @@ function cycleStatus(id){
   const a=appointments.find(x=>x.id===id); if(!a) return;
   a.status = a.status==="Agendado" ? "Concluído" : a.status==="Concluído" ? "Pago" : "Agendado";
   save(); renderDay(); renderCalendar();
+}
+
+function quickDelete(id){
+  const a=appointments.find(x=>x.id===id); if(!a) return;
+  if(!confirm("Excluir a faxina de "+(a.client||"")+"?")) return;
+  appointments = appointments.filter(x=>x.id!==id);
+  save(); renderDay(); renderCalendar(); toast("Faxina excluída.");
+}
+
+function repeatAppt(id){
+  const a=appointments.find(x=>x.id===id); if(!a) return;
+  openAppt(null);
+  el("modalTitle").textContent="Repetir faxina";
+  el("fCliente").value=a.client||"";
+  el("fEndereco").value=a.address||"";
+  el("fValor").value=a.value!=null?a.value:"";
+  el("fObs").value=a.notes||"";
+  el("fHora").value=a.time||"08:00";
+  el("fData").value=selectedKey;
+  toast("Escolha a nova data e horário.");
+}
+
+function openApptForClient(c){
+  openAppt(null);
+  el("modalTitle").textContent="Agendar faxina";
+  el("fCliente").value=c.name;
+  el("fEndereco").value=c.address||"";
+  if(c.value!=null && c.value!=="") el("fValor").value=c.value;
 }
 
 /* =========================================================
@@ -156,7 +188,7 @@ el("btnSaveAppt").onclick=()=>{
     clients.push({id:uid(), name:cliente, address:obj.address, phone:"", value:obj.value, notes:""});
   }
   save(); selectedKey=data; viewDate=keyToDate(data);
-  closeModal("modal"); renderCalendar(); renderDay(); toast("Faxina salva!");
+  closeModal("modal"); switchTo("agenda"); renderCalendar(); renderDay(); toast("Faxina salva!");
 };
 
 el("btnDeleteAppt").onclick=()=>{
@@ -188,6 +220,7 @@ function openClient(id){
   const isEdit=!!id;
   el("modalClientTitle").textContent=isEdit?"Editar cliente":"Novo cliente";
   el("btnDeleteClient").classList.toggle("hidden", !isEdit);
+  el("btnAgendarCliente").classList.toggle("hidden", !isEdit);
   if(isEdit){ const c=clients.find(x=>x.id===id);
     el("clientId").value=c.id; el("cNome").value=c.name; el("cEndereco").value=c.address||"";
     el("cTelefone").value=c.phone||""; el("cValor").value=c.value!=null?c.value:""; el("cObs").value=c.notes||"";
@@ -200,6 +233,10 @@ el("btnSaveClient").onclick=()=>{
   const obj={ name:nome, address:el("cEndereco").value.trim(), phone:el("cTelefone").value.trim(), value:parseFloat(el("cValor").value)||0, notes:el("cObs").value.trim() };
   if(id){ Object.assign(clients.find(x=>x.id===id), obj); } else { obj.id=uid(); clients.push(obj); }
   save(); closeModal("modalClient"); renderClients(); toast("Cliente salvo!");
+};
+el("btnAgendarCliente").onclick=()=>{
+  const id=el("clientId").value; const c=clients.find(x=>x.id===id); if(!c) return;
+  closeModal("modalClient"); switchTo("agenda"); openApptForClient(c);
 };
 el("btnDeleteClient").onclick=()=>{
   const id=el("clientId").value; if(!id) return;
@@ -275,15 +312,15 @@ el("prevMonth").onclick=()=>{ viewDate.setMonth(viewDate.getMonth()-1); renderCa
 el("nextMonth").onclick=()=>{ viewDate.setMonth(viewDate.getMonth()+1); renderCalendar(); };
 
 let currentView="agenda";
-document.querySelectorAll(".nav-btn").forEach(btn=>{
-  btn.onclick=()=>{
-    currentView=btn.dataset.view;
-    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active", b===btn));
-    el("view-agenda").classList.toggle("active", currentView==="agenda");
-    el("view-clientes").classList.toggle("active", currentView==="clientes");
-    if(currentView==="clientes") renderClients();
-  };
-});
+function switchTo(view){
+  currentView=view;
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+  el("view-agenda").classList.toggle("active", view==="agenda");
+  el("view-clientes").classList.toggle("active", view==="clientes");
+  if(view==="clientes") renderClients();
+}
+document.querySelectorAll(".nav-btn").forEach(btn=> btn.onclick=()=>switchTo(btn.dataset.view));
+el("btnNovoCliente").onclick=()=>openClient(null);
 
 el("fab").onclick=()=>{ if(currentView==="agenda") openAppt(null); else openClient(null); };
 
