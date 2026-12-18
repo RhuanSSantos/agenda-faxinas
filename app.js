@@ -118,6 +118,7 @@ function renderDay(){
         '<span class="chip" data-act="repeat">🔁 Repetir</span>'+
         '<span class="chip wa" data-act="wa1">📲 Confirmar</span>'+
         '<span class="chip wa" data-act="wa2">📲 Agradecer</span>'+
+        '<span class="chip wa" data-act="wa3">📲 Lembrete</span>'+
         '<span class="chip" data-act="cal">🔔 Calendário</span>'+
         '<span class="chip" data-act="edit">✏️ Editar</span>'+
         '<span class="chip chip-del" data-act="del">🗑 Excluir</span>'+
@@ -126,6 +127,7 @@ function renderDay(){
     card.querySelector('[data-act="repeat"]').onclick=()=>repeatAppt(a.id);
     card.querySelector('[data-act="wa1"]').onclick=()=>openWhats(a, msgConfirm(a));
     card.querySelector('[data-act="wa2"]').onclick=()=>openWhats(a, MSG_THANKS);
+    card.querySelector('[data-act="wa3"]').onclick=()=>openWhats(a, MSG_REMINDER);
     card.querySelector('[data-act="cal"]').onclick=()=>exportICS(a);
     card.querySelector('[data-act="edit"]').onclick=()=>openAppt(a.id);
     card.querySelector('[data-act="del"]').onclick=()=>quickDelete(a.id);
@@ -343,6 +345,8 @@ function msgConfirm(appt){
 }
 
 const MSG_THANKS = "Hi! I hope you're doing well. Thank you so much for your payment!";
+
+const MSG_REMINDER = "Hi! I hope you're doing well. I just wanted to check if you were happy with the cleaning and if everything turned out well. If there's anything you didn't like or you'd like me to fix, please feel free to let me know. Thank you so much!";
 
 function exportICS(a){
   const [y,m,d]=a.date.split("-");

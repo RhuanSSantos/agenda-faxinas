@@ -1,5 +1,5 @@
 /* Agenda de Faxinas — cache offline */
-const CACHE = "agenda-faxinas-v7";
+const CACHE = "agenda-faxinas-v8";
 const ASSETS = [
   "./","./index.html","./styles.css","./app.js","./manifest.webmanifest",
   "./icons/icon-192.png","./icons/icon-512.png","./icons/apple-touch-icon-180.png"
